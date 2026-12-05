@@ -16,6 +16,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Saves Gradle downloads between runs, so later builds hardly touch the internet
+      - uses: gradle/actions/setup-gradle@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -33,18 +36,26 @@ jobs:
       - run: flutter pub get
 
       - name: Build APK (to test on your phone)
-        run: >
-          flutter build apk --release
-          --build-number=${{ github.run_number }}
-          --dart-define=BANNER_ID=${{ secrets.BANNER_ID }}
-          --dart-define=INTERSTITIAL_ID=${{ secrets.INTERSTITIAL_ID }}
+        run: |
+          for i in 1 2 3 4 5; do
+            flutter build apk --release --build-number=${{ github.run_number }} \
+              --dart-define=BANNER_ID=${{ secrets.BANNER_ID }} \
+              --dart-define=INTERSTITIAL_ID=${{ secrets.INTERSTITIAL_ID }} && break
+            [ $i = 5 ] && exit 1
+            echo "Download server busy (429). Waiting $((i*60))s, then retry $((i+1))..."
+            sleep $((i*60))
+          done
 
       - name: Build AAB (to upload to Play Store)
-        run: >
-          flutter build appbundle --release
-          --build-number=${{ github.run_number }}
-          --dart-define=BANNER_ID=${{ secrets.BANNER_ID }}
-          --dart-define=INTERSTITIAL_ID=${{ secrets.INTERSTITIAL_ID }}
+        run: |
+          for i in 1 2 3 4 5; do
+            flutter build appbundle --release --build-number=${{ github.run_number }} \
+              --dart-define=BANNER_ID=${{ secrets.BANNER_ID }} \
+              --dart-define=INTERSTITIAL_ID=${{ secrets.INTERSTITIAL_ID }} && break
+            [ $i = 5 ] && exit 1
+            echo "Download server busy (429). Waiting $((i*60))s, then retry $((i+1))..."
+            sleep $((i*60))
+          done
 
       - uses: actions/upload-artifact@v4
         with:
