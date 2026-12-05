@@ -1,9 +1,13 @@
 
 // ---- Added by ci/prepare_android.sh (signing + minSdk) ----
 val popKeyFile = rootProject.file("key.properties")
-val popKeys = java.util.Properties().apply {
-    if (popKeyFile.exists()) popKeyFile.inputStream().use { load(it) }
-}
+val popKeys: Map<String, String> =
+    if (popKeyFile.exists())
+        popKeyFile.readLines()
+            .filter { it.contains("=") }
+            .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+    else emptyMap()
+
 android {
     defaultConfig {
         minSdk = 23
@@ -11,10 +15,10 @@ android {
     if (popKeyFile.exists()) {
         signingConfigs {
             create("upload") {
-                keyAlias = popKeys.getProperty("keyAlias")
-                keyPassword = popKeys.getProperty("keyPassword")
-                storeFile = file(popKeys.getProperty("storeFile"))
-                storePassword = popKeys.getProperty("storePassword")
+                keyAlias = popKeys["keyAlias"]
+                keyPassword = popKeys["keyPassword"]
+                storeFile = file(popKeys["storeFile"] ?: "upload-keystore.jks")
+                storePassword = popKeys["storePassword"]
             }
         }
         buildTypes {
