@@ -12,6 +12,12 @@ android {
     defaultConfig {
         minSdk = 23
     }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
+    }
     if (popKeyFile.exists()) {
         signingConfigs {
             create("upload") {
