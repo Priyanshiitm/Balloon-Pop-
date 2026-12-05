@@ -1,0 +1,23 @@
+
+// ---- Added by ci/prepare_android.sh (signing + minSdk) ----
+def popKeyFile = rootProject.file('key.properties')
+def popKeys = new Properties()
+if (popKeyFile.exists()) { popKeyFile.withInputStream { popKeys.load(it) } }
+android {
+    defaultConfig {
+        minSdkVersion 23
+    }
+    if (popKeyFile.exists()) {
+        signingConfigs {
+            upload {
+                keyAlias popKeys['keyAlias']
+                keyPassword popKeys['keyPassword']
+                storeFile file(popKeys['storeFile'])
+                storePassword popKeys['storePassword']
+            }
+        }
+        buildTypes {
+            release { signingConfig signingConfigs.upload }
+        }
+    }
+}
